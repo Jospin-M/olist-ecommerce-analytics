@@ -180,6 +180,9 @@ run_goal_1 <- function() {
   } else {
     message("No month-region groups qualify for weekday standardization.")
   }
+
+  # Audit and resolve missing category translations
+  show("Missing source translations", query("SELECT * FROM Goal1CategoryTranslationAudit"))
 }
 
 run_goal_1()

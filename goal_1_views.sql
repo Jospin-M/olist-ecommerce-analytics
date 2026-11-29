@@ -46,3 +46,25 @@ GROUP BY purchase_month, region;
 CREATE VIEW IF NOT EXISTS Goal1LateDeliverySeverity AS
 SELECT region, order_id, days_past_promise
 FROM Goal1RegionalDeliveryOrders WHERE late = 1;
+
+CREATE VIEW IF NOT EXISTS Goal1CategoryTranslationAudit AS
+SELECT p.product_category_name AS source_category,
+       COUNT(*) AS products,
+       CASE WHEN p.product_category_name IN
+                 ('pc_gamer', 'portateis_cozinha_e_preparadores_de_alimentos')
+            THEN 'Translated for Goal 1' ELSE 'Unknown category' END AS handling
+FROM productsT p
+LEFT JOIN product_category_name_translationsT t USING (product_category_name)
+WHERE NULLIF(TRIM(t.product_category_name_english), '') IS NULL
+GROUP BY p.product_category_name;
+
+CREATE VIEW IF NOT EXISTS Goal1ProductCategories AS
+SELECT p.product_id,
+       COALESCE(NULLIF(TRIM(t.product_category_name_english), ''),
+                CASE p.product_category_name
+                  WHEN 'pc_gamer' THEN 'gaming_pc'
+                  WHEN 'portateis_cozinha_e_preparadores_de_alimentos'
+                    THEN 'portable_kitchen_and_food_preparation'
+                END, 'Unknown category') AS category
+FROM productsT p
+LEFT JOIN product_category_name_translationsT t USING (product_category_name);
