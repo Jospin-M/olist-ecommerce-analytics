@@ -217,6 +217,25 @@ run_goal_1 <- function() {
     quarterly_gap$quarter == purchase_quarter(purchase_coverage$last_date) &
     as.Date(purchase_coverage$last_date) < last_quarter_end
   show("Quarterly category gaps (São Paulo minus Rio de Janeiro)", quarterly_gap)
+
+  # Plot city category gaps over time
+  for (category_name in focus_categories) {
+    series <- subset(quarterly_gap, category == category_name)
+    if (!any(is.finite(series$gap_pp))) next
+    series <- series[order(series$quarter), ]
+    quarters <- quarter_start(series$quarter)
+    plot(quarters, series$gap_pp, type = "b", pch = 19,
+         ylim = range(c(0, series$gap_pp), na.rm = TRUE),
+         xlab = "Purchase quarter", ylab = "São Paulo minus Rio (percentage points)",
+         main = gsub("_", " ", category_name))
+    abline(h = 0, lty = 2)
+    low_volume <- !is.na(series$shoppers_sp) & !is.na(series$shoppers_rj) &
+      pmin(series$shoppers_sp, series$shoppers_rj) < 100L
+    flagged <- series$partial_coverage | low_volume
+    points(quarters[flagged], series$gap_pp[flagged], pch = 1, cex = 1.6)
+    mtext("Circled points: partial quarter or fewer than 100 shoppers in either city",
+          side = 1, line = 3)
+  }
 }
 
 run_goal_1()
