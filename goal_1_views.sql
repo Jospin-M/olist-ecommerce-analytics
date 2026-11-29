@@ -120,3 +120,13 @@ SELECT p.*, f.category, COALESCE(b.buyers, 0) AS buyers,
        100.0 * COALESCE(b.buyers, 0) / NULLIF(p.shoppers, 0) AS buyer_pct
 FROM population p CROSS JOIN focus f
 LEFT JOIN buyers b USING (city, state, quarter, category);
+
+CREATE VIEW IF NOT EXISTS Goal1CityCategorySpending AS
+WITH category_totals AS (
+    SELECT city, state, category, COUNT(*) AS items, SUM(price) AS merchandise_spending
+    FROM Goal1CityItems GROUP BY city, state, category
+)
+SELECT *, 100.0 * merchandise_spending /
+              NULLIF(SUM(merchandise_spending) OVER (PARTITION BY city, state), 0)
+              AS spending_pct
+FROM category_totals;

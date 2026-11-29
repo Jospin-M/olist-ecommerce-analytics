@@ -236,6 +236,26 @@ run_goal_1 <- function() {
     mtext("Circled points: partial quarter or fewer than 100 shoppers in either city",
           side = 1, line = 3)
   }
+
+  # Compare buyer share and merchandise spending share
+  spending <- query("SELECT * FROM Goal1CityCategorySpending")
+  source_items <- query("SELECT o.state, COUNT(*) AS items,
+                                SUM(CAST(i.price AS REAL)) AS merchandise_spending
+                         FROM Goal1CityOrders o JOIN order_itemsT i USING (order_id)
+                         GROUP BY o.state ORDER BY o.state")
+  category_totals <- aggregate(cbind(items, merchandise_spending) ~ state, spending, sum)
+  stopifnot(identical(as.character(source_items$state), as.character(category_totals$state)),
+            all(source_items$items == category_totals$items),
+            isTRUE(all.equal(source_items$merchandise_spending,
+                             category_totals$merchandise_spending)))
+  comparison <- merge(spending, city_buyers, by = c("city", "state", "category"), all.x = TRUE)
+  # Spending includes all item prices, including unknown categories, and excludes freight.
+  display_categories <- union(focus_categories,
+                              city_buyers$category[city_buyers$category_rank <= 5])
+  show("Buyer reach and merchandise spending share",
+       subset(comparison, category %in% display_categories))
+  show("Spending retained in the unknown-category denominator",
+       subset(spending, category == "Unknown category"))
 }
 
 run_goal_1()
