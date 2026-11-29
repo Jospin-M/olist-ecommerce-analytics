@@ -68,3 +68,32 @@ SELECT p.product_id,
                 END, 'Unknown category') AS category
 FROM productsT p
 LEFT JOIN product_category_name_translationsT t USING (product_category_name);
+
+CREATE VIEW IF NOT EXISTS Goal1CityCustomers AS
+SELECT customer_id, customer_unique_id, customer_city AS city, customer_state AS state
+FROM customersT
+WHERE (customer_city = 'sao paulo' AND customer_state = 'SP')
+   OR (customer_city = 'rio de janeiro' AND customer_state = 'RJ');
+
+CREATE VIEW IF NOT EXISTS Goal1CityOrders AS
+SELECT o.order_id, o.order_purchase_timestamp, c.customer_unique_id, c.city, c.state
+FROM ordersT o JOIN Goal1CityCustomers c USING (customer_id);
+
+CREATE VIEW IF NOT EXISTS Goal1CityItems AS
+SELECT o.*, i.order_item_id, CAST(i.price AS REAL) AS price,
+       COALESCE(p.category, 'Unknown category') AS category
+FROM Goal1CityOrders o
+JOIN order_itemsT i USING (order_id)
+LEFT JOIN Goal1ProductCategories p USING (product_id);
+
+CREATE VIEW IF NOT EXISTS Goal1CityCategoryBuyerShares AS
+WITH city_population AS (
+    SELECT city, state, COUNT(DISTINCT customer_unique_id) AS shoppers
+    FROM Goal1CityCustomers GROUP BY city, state
+), buyers AS (
+    SELECT city, state, category, COUNT(DISTINCT customer_unique_id) AS buyers
+    FROM Goal1CityItems WHERE category <> 'Unknown category'
+    GROUP BY city, state, category
+)
+SELECT b.*, c.shoppers, 100.0 * b.buyers / NULLIF(c.shoppers, 0) AS buyer_pct
+FROM buyers b JOIN city_population c USING (city, state);

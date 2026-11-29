@@ -183,6 +183,17 @@ run_goal_1 <- function() {
 
   # Audit and resolve missing category translations
   show("Missing source translations", query("SELECT * FROM Goal1CategoryTranslationAudit"))
+
+  # Rank category buyer shares in Sao Paulo and Rio de Janeiro
+  focus_categories <- c("health_beauty", "watches_gifts", "bed_bath_table")
+  city_buyers <- query("SELECT * FROM Goal1CityCategoryBuyerShares")
+  city_buyers$category_rank <- ave(-city_buyers$buyer_pct, city_buyers$state,
+                                  FUN = function(x) rank(x, ties.method = "min"))
+  city_buyers <- city_buyers[order(city_buyers$state, city_buyers$category_rank,
+                                 city_buyers$category), ]
+  stopifnot(all(city_buyers$buyers <= city_buyers$shoppers))
+  show("Top city categories and original comparison categories",
+       subset(city_buyers, category_rank <= 5 | category %in% focus_categories))
 }
 
 run_goal_1()
