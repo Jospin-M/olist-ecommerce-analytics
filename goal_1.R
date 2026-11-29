@@ -150,6 +150,36 @@ run_goal_1 <- function() {
                     long_delay, by = "region", all.x = TRUE)
   show("Regional severity (over-seven-day share is among late orders)",
        severity[order(-severity$late_pct), ])
+
+  # Standardize weekday rates to a shared month and region mix
+  # Exclude unknown geography and strata with fewer than 30 orders on either day.
+  standardization_min_orders <- 30L
+  common <- subset(strata, region != "Unknown" &
+                     monday_orders >= standardization_min_orders &
+                     sunday_orders >= standardization_min_orders)
+  if (nrow(common)) {
+    pooled <- common$monday_orders + common$sunday_orders
+    weekday_comparison <- data.frame(
+      comparison = c("All eligible Monday and Sunday orders",
+                     "Raw on common strata", "Weighted on common strata"),
+      monday_pct = 100 * c(sum(strata$monday_late) / sum(strata$monday_orders),
+                           sum(common$monday_late) / sum(common$monday_orders),
+                           weighted.mean(common$monday_late / common$monday_orders, pooled)),
+      sunday_pct = 100 * c(sum(strata$sunday_late) / sum(strata$sunday_orders),
+                           sum(common$sunday_late) / sum(common$sunday_orders),
+                           weighted.mean(common$sunday_late / common$sunday_orders, pooled))
+    )
+    weekday_comparison$gap_pp <- weekday_comparison$monday_pct - weekday_comparison$sunday_pct
+    show("Weekday gap before and after standardization", weekday_comparison)
+    show("Common-strata coverage", data.frame(
+      strata = nrow(common), monday_orders = sum(common$monday_orders),
+      sunday_orders = sum(common$sunday_orders),
+      monday_coverage_pct = 100 * sum(common$monday_orders) / sum(strata$monday_orders),
+      sunday_coverage_pct = 100 * sum(common$sunday_orders) / sum(strata$sunday_orders)
+    ))
+  } else {
+    message("No month-region groups qualify for weekday standardization.")
+  }
 }
 
 run_goal_1()
