@@ -29,3 +29,7 @@ SELECT d.*, CASE UPPER(TRIM(c.customer_state))
     ELSE 'Unknown' END AS region
 FROM Goal1DeliveryOrders d
 LEFT JOIN customersT c USING (customer_id);
+
+CREATE VIEW IF NOT EXISTS Goal1RegionalDelivery AS
+SELECT region, COUNT(*) AS eligible_orders, SUM(late) AS late_orders
+FROM Goal1RegionalDeliveryOrders GROUP BY region;

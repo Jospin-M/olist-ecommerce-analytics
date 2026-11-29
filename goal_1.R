@@ -83,6 +83,17 @@ run_goal_1 <- function() {
                          FROM Goal1RegionalDeliveryOrders")
   stopifnot(region_audit$eligible_orders == region_audit$unique_orders)
   reconcile_delivery(region_audit)
+
+  # Rank regions by late rate and delivery volume
+  regional <- add_rate(query("SELECT * FROM Goal1RegionalDelivery"))
+  reconcile_delivery(regional)
+  regional$share_of_late_orders_pct <- 100 * regional$late_orders / sum(regional$late_orders)
+  regional <- regional[order(-regional$late_pct), ]
+  show("Regional late-delivery rates and volumes", regional)
+  known_regions <- subset(regional, region != "Unknown")
+  show_extremes("Regional late-rate extremes", known_regions, "late_pct")
+  show("Region with the most late orders",
+       known_regions[known_regions$late_orders == max(known_regions$late_orders), ])
 }
 
 run_goal_1()
