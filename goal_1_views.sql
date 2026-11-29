@@ -7,3 +7,9 @@ SELECT d.order_id, o.customer_id,
             julianday(date(d.order_estimated_delivery_date)) AS INTEGER) AS days_past_promise
 FROM OrderDeliveryPunctuality d
 JOIN ordersT o USING (order_id);
+
+CREATE VIEW IF NOT EXISTS Goal1MonthlyDelivery AS
+SELECT substr(purchase_date, 1, 7) AS purchase_month,
+       COUNT(*) AS eligible_orders, SUM(late) AS late_orders
+FROM Goal1DeliveryOrders
+GROUP BY purchase_month;

@@ -52,6 +52,20 @@ run_goal_1 <- function() {
   plot(seq_len(nrow(weekday)), weekday$late_pct, xaxt = "n", pch = 19,
        xlab = "Purchase weekday", ylab = "Late orders (%)")
   axis(1, seq_len(nrow(weekday)), weekday$purchase_weekday)
+
+  # Summarize late deliveries by purchase month
+  monthly <- add_rate(query("SELECT * FROM Goal1MonthlyDelivery ORDER BY purchase_month"))
+  reconcile_delivery(monthly)
+  purchase_coverage <- query("SELECT MIN(date(order_purchase_timestamp)) AS first_date,
+                                     MAX(date(order_purchase_timestamp)) AS last_date
+                              FROM ordersT")
+  month_date <- as.Date(paste0(monthly$purchase_month, "-01"))
+  month_end <- seq(min(month_date), max(month_date) + 32, by = "month")
+  month_end <- month_end[match(month_date, month_end) + 1L] - 1
+  monthly$partial_coverage <- month_date < as.Date(purchase_coverage$first_date) |
+    month_end > as.Date(purchase_coverage$last_date)
+  monthly$low_volume <- monthly$eligible_orders < 100L
+  show("Monthly late-delivery summary", monthly)
 }
 
 run_goal_1()
