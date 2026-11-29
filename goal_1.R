@@ -66,6 +66,16 @@ run_goal_1 <- function() {
     month_end > as.Date(purchase_coverage$last_date)
   monthly$low_volume <- monthly$eligible_orders < 100L
   show("Monthly late-delivery summary", monthly)
+
+  # Plot monthly late rates and identify extremes
+  show_extremes("Monthly late-rate extremes (all observed months)", monthly, "late_pct")
+  show_extremes("Monthly late-rate extremes (complete calendar coverage and at least 100 orders)",
+                monthly[!monthly$partial_coverage & !monthly$low_volume, ], "late_pct")
+  plot(month_date, monthly$late_pct, type = "b", pch = 19,
+       xlab = "Purchase month", ylab = "Late orders (%)",
+       main = "Monthly late-delivery rate")
+  points(month_date[monthly$partial_coverage], monthly$late_pct[monthly$partial_coverage],
+         pch = 1, cex = 1.6)
 }
 
 run_goal_1()
