@@ -1,0 +1,57 @@
+# Run from the repository root: Rscript goal_1.R [plot-file.pdf]
+# Requires DBI and RSQLite. Use Git LFS to retrieve olist.sqlite.
+# SQL definitions are also installed as temporary views for the source database.
+run_goal_1 <- function() {
+  connection <- DBI::dbConnect(RSQLite::SQLite(), "olist.sqlite",
+                               flags = RSQLite::SQLITE_RO)
+  on.exit(DBI::dbDisconnect(connection), add = TRUE)
+  sql <- paste(readLines("goal_1_views.sql", warn = FALSE), collapse = "\n")
+  statements <- strsplit(sql, ";", fixed = TRUE)[[1]]
+  for (statement in trimws(statements)) {
+    if (nzchar(statement)) {
+      DBI::dbExecute(connection, sub("^CREATE VIEW", "CREATE TEMP VIEW", statement))
+    }
+  }
+  if (!interactive()) {
+    args <- commandArgs(trailingOnly = TRUE)
+    grDevices::pdf(if (length(args)) args[1] else "goal_1_plots.pdf",
+                   width = 10, height = 7)
+    on.exit(grDevices::dev.off(), add = TRUE)
+  }
+
+  query <- function(sql) DBI::dbGetQuery(connection, sql)
+  show <- function(title, data) {
+    cat("\n", title, "\n", sep = "")
+    print(data, row.names = FALSE)
+  }
+  add_rate <- function(data) {
+    data$late_pct <- 100 * data$late_orders / data$eligible_orders
+    data
+  }
+  reconcile_delivery <- function(data) {
+    stopifnot(sum(data$eligible_orders) == sum(weekday$eligible_orders),
+              sum(data$late_orders) == sum(weekday$late_orders))
+  }
+  show_extremes <- function(title, data, metric) {
+    if (!nrow(data)) return(invisible(NULL))
+    rates <- data[[metric]]
+    show(paste(title, "— lowest"), data[rates == min(rates), ])
+    show(paste(title, "— highest"), data[rates == max(rates), ])
+  }
+
+  # Connect Goal 1 to the Olist database
+  weekday <- query("SELECT weekday, COUNT(*) AS eligible_orders, SUM(late) AS late_orders
+                    FROM Goal1DeliveryOrders GROUP BY weekday ORDER BY weekday")
+  weekday$purchase_weekday <- c("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
+                                "Friday", "Saturday")[as.integer(weekday$weekday) + 1L]
+  weekday <- weekday[order((as.integer(weekday$weekday) + 6L) %% 7L), ]
+  weekday <- add_rate(weekday)
+  stopifnot(sum(weekday$eligible_orders) ==
+              query("SELECT COUNT(DISTINCT order_id) AS n FROM Goal1DeliveryOrders")$n)
+  show("Late deliveries by purchase weekday", weekday)
+  plot(seq_len(nrow(weekday)), weekday$late_pct, xaxt = "n", pch = 19,
+       xlab = "Purchase weekday", ylab = "Late orders (%)")
+  axis(1, seq_len(nrow(weekday)), weekday$purchase_weekday)
+}
+
+run_goal_1()
