@@ -76,6 +76,13 @@ run_goal_1 <- function() {
        main = "Monthly late-delivery rate")
   points(month_date[monthly$partial_coverage], monthly$late_pct[monthly$partial_coverage],
          pch = 1, cex = 1.6)
+
+  # Map delivery states to Brazilian regions
+  region_audit <- query("SELECT COUNT(*) AS eligible_orders, SUM(late) AS late_orders,
+                                COUNT(DISTINCT order_id) AS unique_orders
+                         FROM Goal1RegionalDeliveryOrders")
+  stopifnot(region_audit$eligible_orders == region_audit$unique_orders)
+  reconcile_delivery(region_audit)
 }
 
 run_goal_1()

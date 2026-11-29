@@ -13,3 +13,19 @@ SELECT substr(purchase_date, 1, 7) AS purchase_month,
        COUNT(*) AS eligible_orders, SUM(late) AS late_orders
 FROM Goal1DeliveryOrders
 GROUP BY purchase_month;
+
+CREATE VIEW IF NOT EXISTS Goal1RegionalDeliveryOrders AS
+SELECT d.*, CASE UPPER(TRIM(c.customer_state))
+    WHEN 'AC' THEN 'North' WHEN 'AP' THEN 'North' WHEN 'AM' THEN 'North'
+    WHEN 'PA' THEN 'North' WHEN 'RO' THEN 'North' WHEN 'RR' THEN 'North' WHEN 'TO' THEN 'North'
+    WHEN 'AL' THEN 'Northeast' WHEN 'BA' THEN 'Northeast' WHEN 'CE' THEN 'Northeast'
+    WHEN 'MA' THEN 'Northeast' WHEN 'PB' THEN 'Northeast' WHEN 'PE' THEN 'Northeast'
+    WHEN 'PI' THEN 'Northeast' WHEN 'RN' THEN 'Northeast' WHEN 'SE' THEN 'Northeast'
+    WHEN 'DF' THEN 'Central-West' WHEN 'GO' THEN 'Central-West'
+    WHEN 'MT' THEN 'Central-West' WHEN 'MS' THEN 'Central-West'
+    WHEN 'ES' THEN 'Southeast' WHEN 'MG' THEN 'Southeast'
+    WHEN 'RJ' THEN 'Southeast' WHEN 'SP' THEN 'Southeast'
+    WHEN 'PR' THEN 'South' WHEN 'RS' THEN 'South' WHEN 'SC' THEN 'South'
+    ELSE 'Unknown' END AS region
+FROM Goal1DeliveryOrders d
+LEFT JOIN customersT c USING (customer_id);
