@@ -115,6 +115,28 @@ run_goal_1 <- function() {
   regional_gap <- gap_by("region")
   show("Monday minus Sunday by month", monthly_gap)
   show("Monday minus Sunday by region", regional_gap)
+
+  # Plot weekday gaps and flag sparse comparisons
+  plot_gaps <- function(result, title) {
+    usable <- result[is.finite(result$gap_pp), ]
+    if (!nrow(usable)) return(invisible(NULL))
+    sparse <- pmin(usable$monday_orders, usable$sunday_orders) < 30L
+    dotchart(usable$gap_pp, labels = usable$group, pch = ifelse(sparse, 1L, 19L),
+             xlim = range(c(0, usable$gap_pp)), xlab = "Monday minus Sunday (percentage points)",
+             main = title)
+    abline(v = 0, lty = 2)
+    mtext("Open circles: fewer than 30 eligible orders on either day", side = 1, line = 3)
+  }
+  plot_gaps(monthly_gap, "Weekday gap by purchase month")
+  plot_gaps(regional_gap, "Weekday gap by delivery region")
+  show("Direction of weekday gaps with at least 30 orders on each day", rbind(
+    data.frame(grouping = "Month", t(table(factor(sign(monthly_gap$gap_pp[
+      pmin(monthly_gap$monday_orders, monthly_gap$sunday_orders) >= 30L]),
+      levels = c(-1, 0, 1), labels = c("Monday lower", "Equal", "Monday higher"))))),
+    data.frame(grouping = "Region", t(table(factor(sign(regional_gap$gap_pp[
+      pmin(regional_gap$monday_orders, regional_gap$sunday_orders) >= 30L]),
+      levels = c(-1, 0, 1), labels = c("Monday lower", "Equal", "Monday higher")))))
+  ))
 }
 
 run_goal_1()
