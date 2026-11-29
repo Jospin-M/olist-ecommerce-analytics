@@ -94,6 +94,27 @@ run_goal_1 <- function() {
   show_extremes("Regional late-rate extremes", known_regions, "late_pct")
   show("Region with the most late orders",
        known_regions[known_regions$late_orders == max(known_regions$late_orders), ])
+
+  # Calculate Monday and Sunday gaps within months and regions
+  strata <- query("SELECT * FROM Goal1WeekdayDeliveryStrata")
+  stopifnot(sum(strata$monday_orders) == weekday$eligible_orders[weekday$weekday == "1"],
+            sum(strata$sunday_orders) == weekday$eligible_orders[weekday$weekday == "0"],
+            sum(strata$monday_late) == weekday$late_orders[weekday$weekday == "1"],
+            sum(strata$sunday_late) == weekday$late_orders[weekday$weekday == "0"])
+  gap_by <- function(group) {
+    counts <- c("monday_orders", "sunday_orders", "monday_late", "sunday_late")
+    result <- aggregate(strata[counts], list(group = strata[[group]]), sum)
+    result$monday_pct <- ifelse(result$monday_orders > 0,
+                               100 * result$monday_late / result$monday_orders, NA_real_)
+    result$sunday_pct <- ifelse(result$sunday_orders > 0,
+                               100 * result$sunday_late / result$sunday_orders, NA_real_)
+    result$gap_pp <- result$monday_pct - result$sunday_pct
+    result
+  }
+  monthly_gap <- gap_by("purchase_month")
+  regional_gap <- gap_by("region")
+  show("Monday minus Sunday by month", monthly_gap)
+  show("Monday minus Sunday by region", regional_gap)
 }
 
 run_goal_1()

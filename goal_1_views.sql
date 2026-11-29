@@ -33,3 +33,12 @@ LEFT JOIN customersT c USING (customer_id);
 CREATE VIEW IF NOT EXISTS Goal1RegionalDelivery AS
 SELECT region, COUNT(*) AS eligible_orders, SUM(late) AS late_orders
 FROM Goal1RegionalDeliveryOrders GROUP BY region;
+
+CREATE VIEW IF NOT EXISTS Goal1WeekdayDeliveryStrata AS
+SELECT substr(purchase_date, 1, 7) AS purchase_month, region,
+       SUM(weekday = '1') AS monday_orders, SUM(weekday = '0') AS sunday_orders,
+       SUM((weekday = '1') * late) AS monday_late,
+       SUM((weekday = '0') * late) AS sunday_late
+FROM Goal1RegionalDeliveryOrders
+WHERE weekday IN ('0', '1')
+GROUP BY purchase_month, region;
