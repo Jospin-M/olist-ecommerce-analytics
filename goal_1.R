@@ -137,6 +137,19 @@ run_goal_1 <- function() {
       pmin(regional_gap$monday_orders, regional_gap$sunday_orders) >= 30L]),
       levels = c(-1, 0, 1), labels = c("Monday lower", "Equal", "Monday higher")))))
   ))
+
+  # Measure the severity of late deliveries by region
+  late_orders <- query("SELECT * FROM Goal1LateDeliverySeverity")
+  stopifnot(all(late_orders$days_past_promise >= 1),
+            nrow(late_orders) == sum(regional$late_orders))
+  median_delay <- aggregate(days_past_promise ~ region, late_orders, median)
+  names(median_delay)[2] <- "median_days_late"
+  late_orders$over_seven_pct <- 100 * (late_orders$days_past_promise > 7)
+  long_delay <- aggregate(over_seven_pct ~ region, late_orders, mean)
+  severity <- merge(merge(regional, median_delay, by = "region", all.x = TRUE),
+                    long_delay, by = "region", all.x = TRUE)
+  show("Regional severity (over-seven-day share is among late orders)",
+       severity[order(-severity$late_pct), ])
 }
 
 run_goal_1()

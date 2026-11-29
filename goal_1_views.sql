@@ -42,3 +42,7 @@ SELECT substr(purchase_date, 1, 7) AS purchase_month, region,
 FROM Goal1RegionalDeliveryOrders
 WHERE weekday IN ('0', '1')
 GROUP BY purchase_month, region;
+
+CREATE VIEW IF NOT EXISTS Goal1LateDeliverySeverity AS
+SELECT region, order_id, days_past_promise
+FROM Goal1RegionalDeliveryOrders WHERE late = 1;
