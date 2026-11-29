@@ -194,6 +194,29 @@ run_goal_1 <- function() {
   stopifnot(all(city_buyers$buyers <= city_buyers$shoppers))
   show("Top city categories and original comparison categories",
        subset(city_buyers, category_rank <= 5 | category %in% focus_categories))
+
+  # Calculate quarterly category buyer shares and city gaps
+  quarterly <- query("SELECT * FROM Goal1QuarterlyCityCategoryShares")
+  quarterly_gap <- merge(subset(quarterly, state == "SP", select = -c(city, state)),
+                         subset(quarterly, state == "RJ", select = -c(city, state)),
+                         by = c("quarter", "category"), all = TRUE, suffixes = c("_sp", "_rj"))
+  quarterly_gap$gap_pp <- quarterly_gap$buyer_pct_sp - quarterly_gap$buyer_pct_rj
+  quarter_start <- function(quarter) {
+    as.Date(sprintf("%s-%02d-01", substr(quarter, 1, 4),
+                    3L * as.integer(substr(quarter, 7, 7)) - 2L))
+  }
+  purchase_quarter <- function(date) {
+    paste0(substr(date, 1, 4), "-Q", (as.integer(substr(date, 6, 7)) - 1L) %/% 3L + 1L)
+  }
+  quarterly_gap$partial_coverage <-
+    quarter_start(purchase_quarter(purchase_coverage$first_date)) < as.Date(purchase_coverage$first_date) &
+    quarterly_gap$quarter == purchase_quarter(purchase_coverage$first_date)
+  last_quarter <- quarter_start(purchase_quarter(purchase_coverage$last_date))
+  last_quarter_end <- seq(last_quarter, by = "3 months", length.out = 2)[2] - 1
+  quarterly_gap$partial_coverage <- quarterly_gap$partial_coverage |
+    quarterly_gap$quarter == purchase_quarter(purchase_coverage$last_date) &
+    as.Date(purchase_coverage$last_date) < last_quarter_end
+  show("Quarterly category gaps (São Paulo minus Rio de Janeiro)", quarterly_gap)
 }
 
 run_goal_1()

@@ -97,3 +97,26 @@ WITH city_population AS (
 )
 SELECT b.*, c.shoppers, 100.0 * b.buyers / NULLIF(c.shoppers, 0) AS buyer_pct
 FROM buyers b JOIN city_population c USING (city, state);
+
+CREATE VIEW IF NOT EXISTS Goal1QuarterlyCityCategoryShares AS
+WITH quarters AS (
+    SELECT order_id, customer_unique_id, city, state,
+           strftime('%Y', order_purchase_timestamp) || '-Q' ||
+           (1 + (CAST(strftime('%m', order_purchase_timestamp) AS INTEGER) - 1) / 3) AS quarter
+    FROM Goal1CityOrders WHERE date(order_purchase_timestamp) IS NOT NULL
+), population AS (
+    SELECT city, state, quarter, COUNT(DISTINCT customer_unique_id) AS shoppers
+    FROM quarters GROUP BY city, state, quarter
+), focus(category) AS (
+    VALUES ('health_beauty'), ('watches_gifts'), ('bed_bath_table')
+), buyers AS (
+    SELECT q.city, q.state, q.quarter, i.category,
+           COUNT(DISTINCT q.customer_unique_id) AS buyers
+    FROM quarters q JOIN Goal1CityItems i USING (order_id)
+    JOIN focus f ON f.category = i.category
+    GROUP BY q.city, q.state, q.quarter, i.category
+)
+SELECT p.*, f.category, COALESCE(b.buyers, 0) AS buyers,
+       100.0 * COALESCE(b.buyers, 0) / NULLIF(p.shoppers, 0) AS buyer_pct
+FROM population p CROSS JOIN focus f
+LEFT JOIN buyers b USING (city, state, quarter, category);
